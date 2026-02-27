@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Python MCQ Exam — Test</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Sora:wght@300;400;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="test-page">
+
+    <!-- ── Sticky Header ──────────────────────────────────── -->
+    <header class="test-header">
+        <div class="header-left">
+            <span class="logo-sm">🐍</span>
+            <span class="student-label">{{ student_name }}</span>
+        </div>
+        <div class="header-center">
+            <div class="progress-bar-wrap">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+            <span class="progress-text" id="progressText">Question 1 of {{ total }}</span>
+        </div>
+        <div class="header-right">
+            <div class="timer" id="timer">
+                <span class="timer-icon">⏱</span>
+                <span id="timeDisplay">15:00</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- ── Exam Form ──────────────────────────────────────── -->
+    <main class="test-main">
+        <form id="examForm" action="/submit" method="POST">
+
+            {% for q in questions %}
+            <div class="question-card" id="qcard-{{ loop.index }}" data-index="{{ loop.index }}">
+                <div class="q-meta">
+                    <span class="q-number">Q{{ loop.index }}</span>
+                    <span class="q-topic">
+                        {% if loop.index <= 5 %}Intro to Programming
+                        {% elif loop.index <= 10 %}Installation
+                        {% elif loop.index <= 15 %}Variables & Data Types
+                        {% elif loop.index <= 20 %}Strings
+                        {% elif loop.index <= 25 %}Input & Output
+                        {% else %}Comments & Operators{% endif %}
+                    </span>
+                </div>
+
+                <p class="q-text">{{ q.question }}</p>
+
+                <div class="options-grid">
+                    {% for opt in q.options %}
+                    <label class="option-label" for="q{{ q.id }}_{{ loop.index }}">
+                        <input
+                            type="radio"
+                            id="q{{ q.id }}_{{ loop.index }}"
+                            name="q{{ q.id }}"
+                            value="{{ opt[0] }}"
+                            class="option-radio"
+                            onchange="markAnswered({{ loop.index0 + 1 }}, {{ loop.index }}, this)"
+                        />
+                        <span class="option-box">{{ opt }}</span>
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+
+            <!-- Sticky Submit Bar -->
+            <div class="submit-bar">
+                <div class="answered-count">
+                    <span id="answeredCount">0</span> / {{ total }} answered
+                </div>
+                <button type="button" class="btn-submit" onclick="confirmSubmit()">
+                    Submit Exam ✓
+                </button>
+            </div>
+
+        </form>
+    </main>
+
+    <!-- ── Confirm Modal ──────────────────────────────────── -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal-box">
+            <div class="modal-icon">📋</div>
+            <h3>Submit Exam?</h3>
+            <p id="modalMsg">Are you sure you want to submit your answers?</p>
+            <div class="modal-btns">
+                <button class="btn-cancel" onclick="closeModal()">Review More</button>
+                <button class="btn-confirm" onclick="doSubmit()">Yes, Submit</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Timer Expired Modal ─────────────────────────────── -->
+    <div class="modal-overlay" id="timerModal">
+        <div class="modal-box">
+            <div class="modal-icon">⏰</div>
+            <h3>Time's Up!</h3>
+            <p>Your exam is being submitted automatically.</p>
+        </div>
+    </div>
+
+    <script>
+        // ── Timer ────────────────────────────────────────────
+        const TOTAL_SECONDS = 15 * 60;
+        let secondsLeft = TOTAL_SECONDS;
+        let timerInterval;
+
+        function formatTime(s) {
+            const m = Math.floor(s / 60).toString().padStart(2, "0");
+            const sec = (s % 60).toString().padStart(2, "0");
+            return `${m}:${sec}`;
+        }
+
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                secondsLeft--;
+                document.getElementById("timeDisplay").textContent = formatTime(secondsLeft);
+
+                // Turn red in last 2 minutes
+                if (secondsLeft <= 120) {
+                    document.getElementById("timer").classList.add("danger");
+                }
+
+                if (secondsLeft <= 0) {
+                    clearInterval(timerInterval);
+                    document.getElementById("timerModal").style.display = "flex";
+                    setTimeout(() => document.getElementById("examForm").submit(), 2000);
+                }
+            }, 1000);
+        }
+
+        startTimer();
+
+        // ── Progress Tracking ────────────────────────────────
+        const total = {{ total }};
+        const answered = new Set();
+
+        function markAnswered(qIndex, optIndex, radio) {
+            if (radio.checked) {
+                answered.add(qIndex);
+                updateProgress();
+
+                // Highlight selected option in that card
+                const card = document.getElementById(`qcard-${qIndex}`);
+                card.querySelectorAll(".option-label").forEach(l => l.classList.remove("selected"));
+                radio.closest(".option-label").classList.add("selected");
+            }
+        }
+
+        function updateProgress() {
+            const count = answered.size;
+            document.getElementById("answeredCount").textContent = count;
+            document.getElementById("progressText").textContent = `${count} of ${total} answered`;
+            document.getElementById("progressBar").style.width = `${(count / total) * 100}%`;
+        }
+
+        // ── Submit Logic ─────────────────────────────────────
+        function confirmSubmit() {
+            const unanswered = total - answered.size;
+            const msg = unanswered > 0
+                ? `You have ${unanswered} unanswered question(s). Are you sure you want to submit?`
+                : "All questions answered. Ready to submit?";
+            document.getElementById("modalMsg").textContent = msg;
+            document.getElementById("modalOverlay").style.display = "flex";
+        }
+
+        function closeModal() {
+            document.getElementById("modalOverlay").style.display = "none";
+        }
+
+        function doSubmit() {
+            clearInterval(timerInterval);
+            document.getElementById("examForm").submit();
+        }
+
+        // Prevent back navigation after loading
+        history.pushState(null, "", location.href);
+        window.onpopstate = function() {
+            history.pushState(null, "", location.href);
+        };
+    </script>
+
+</body>
+</html>

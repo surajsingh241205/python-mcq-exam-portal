@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Python MCQ Exam — Results</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Sora:wght@300;400;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="result-page">
+
+    <!-- ── Score Summary Card ────────────────────────────── -->
+    <div class="result-wrapper">
+        <div class="score-card">
+            <div class="score-header">
+                <span class="logo-sm">🐍</span>
+                <h2>Exam Results</h2>
+            </div>
+
+            <div class="student-name-result">{{ student_name }}</div>
+
+            <!-- Circular Score Ring -->
+            <div class="score-ring-wrap">
+                <svg class="score-ring" viewBox="0 0 120 120">
+                    <circle class="ring-bg" cx="60" cy="60" r="50"/>
+                    <circle
+                        class="ring-fill"
+                        cx="60" cy="60" r="50"
+                        stroke-dasharray="314"
+                        stroke-dashoffset="{{ 314 - (314 * percentage / 100) | int }}"
+                    />
+                </svg>
+                <div class="score-ring-label">
+                    <span class="score-pct">{{ percentage }}%</span>
+                    <span class="score-lbl">Score</span>
+                </div>
+            </div>
+
+            <!-- Stats Grid -->
+            <div class="stats-grid">
+                <div class="stat-box total">
+                    <span class="stat-number">{{ total }}</span>
+                    <span class="stat-label">Total</span>
+                </div>
+                <div class="stat-box correct">
+                    <span class="stat-number">{{ correct }}</span>
+                    <span class="stat-label">✅ Correct</span>
+                </div>
+                <div class="stat-box wrong">
+                    <span class="stat-number">{{ wrong }}</span>
+                    <span class="stat-label">❌ Wrong</span>
+                </div>
+            </div>
+
+            <!-- Suggestion Message -->
+            <div class="suggestion-box">
+                {{ suggestion }}
+            </div>
+
+            <a href="/logout" class="btn-logout">Take Another Attempt</a>
+        </div>
+
+        <!-- ── Detailed Question Review ──────────────────── -->
+        <div class="review-section">
+            <h3 class="review-title">📋 Answer Review</h3>
+
+            {% for r in results %}
+            <div class="review-card {{ 'correct-card' if r.is_correct else 'wrong-card' }}">
+                <div class="review-qnum">
+                    <span>Q{{ loop.index }}</span>
+                    <span class="review-status">{{ "✅ Correct" if r.is_correct else "❌ Wrong" }}</span>
+                </div>
+                <p class="review-q">{{ r.question }}</p>
+
+                <div class="review-options">
+                    {% for opt in r.options %}
+                    <div class="review-opt
+                        {{ 'opt-correct' if opt[0] == r.correct else '' }}
+                        {{ 'opt-wrong' if (opt[0] == r.student_answer and not r.is_correct) else '' }}
+                    ">
+                        {{ opt }}
+                        {% if opt[0] == r.correct %}
+                            <span class="opt-tag tag-correct">✓ Correct</span>
+                        {% elif opt[0] == r.student_answer and not r.is_correct %}
+                            <span class="opt-tag tag-wrong">✗ Your Answer</span>
+                        {% endif %}
+                        {% if r.student_answer is none and opt[0] == r.correct %}
+                            <span class="opt-tag tag-skipped">Skipped</span>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="result-footer">
+            <a href="/logout" class="btn-primary">🔄 Restart Exam</a>
+        </div>
+    </div>
+
+</body>
+</html>
